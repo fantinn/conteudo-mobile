@@ -41,8 +41,7 @@ class MainActivity : AppCompatActivity() {
             })
             adapter.clear()
             adapter.addAll(visiveis.map {
-                "${it.titulo}
-${it.categoria.ifEmpty { "Geral" }} · ♥ ${it.curtidas}"
+                "${it.titulo}\n${it.categoria.ifEmpty { "Geral" }} · ♥ ${it.curtidas}"
             })
         }
         campoBusca.doAfterTextChanged { filtrar() }
