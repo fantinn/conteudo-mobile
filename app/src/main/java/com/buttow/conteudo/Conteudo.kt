@@ -6,5 +6,6 @@ data class Conteudo(
     val categoria: String = "",
     val autor: String = "",
     val corpo: String = "",
-    val atualizadoEm: Long = 0L
+    val atualizadoEm: Long = 0L,
+    val curtidas: Long = 0L
 )

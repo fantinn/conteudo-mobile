@@ -21,6 +21,14 @@
         android:text="@string/vazio"
         android:textColor="@color/destaque" />
 
+    <EditText
+        android:id="@+id/campoBusca"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Buscar por título, categoria ou autor"
+        android:inputType="text" />
+
     <ListView
         android:id="@+id/listaConteudos"
         android:layout_width="match_parent"

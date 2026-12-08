@@ -1,12 +1,16 @@
 package com.buttow.conteudo
 
 import android.os.Bundle
+import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
+import java.text.DateFormat
+import java.util.Date
 
 class DetalheActivity : AppCompatActivity() {
 
@@ -22,11 +26,17 @@ class DetalheActivity : AppCompatActivity() {
         val textoCorpo: TextView = findViewById(R.id.textoCorpo)
         val textoAtualizado: TextView = findViewById(R.id.textoAtualizado)
 
+        val botaoCurtir: Button = findViewById(R.id.botaoCurtir)
+
         val conteudoId: String = intent.getStringExtra("conteudoId") ?: ""
         val tituloIntent: String = intent.getStringExtra("titulo") ?: "Conteúdo"
         textoTitulo.text = tituloIntent
 
         val referencia = banco.getReference("conteudos").child(conteudoId)
+        botaoCurtir.setOnClickListener {
+            referencia.child("curtidas").setValue(ServerValue.increment(1))
+        }
+
         referencia.addValueEventListener(object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val titulo: String = snapshot.child("titulo").getValue(String::class.java) ?: tituloIntent
@@ -39,7 +49,9 @@ class DetalheActivity : AppCompatActivity() {
                 textoCategoria.text = if (categoria.isEmpty()) "Sem categoria" else categoria
                 textoAutor.text = if (autor.isEmpty()) "Autor não informado" else autor
                 textoCorpo.text = corpo
-                textoAtualizado.text = "Atualizado em $atualizadoEm"
+                textoAtualizado.text = "Atualizado em ${DateFormat.getDateTimeInstance().format(Date(atualizadoEm))}"
+                val curtidas: Long = snapshot.child("curtidas").getValue(Long::class.java) ?: 0L
+                botaoCurtir.text = "♥ Curtir ($curtidas)"
             }
 
             override fun onCancelled(error: DatabaseError) {
