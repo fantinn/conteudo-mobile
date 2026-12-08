@@ -52,5 +52,12 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:text="Curtir" />
+
+        <Button
+            android:id="@+id/botaoExcluir"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Excluir publicação" />
     </LinearLayout>
 </ScrollView>

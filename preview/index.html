@@ -30,15 +30,25 @@
   #corpo { white-space: pre-wrap; line-height: 1.6; margin: 18px 0; overflow-wrap: anywhere; }
   #aviso { color: #ffb4b4; font-size: 13px; margin-bottom: 8px; min-height: 18px; }
   .oculto { display: none; }
+  .banner { display: block; width: calc(100% + 32px); margin: 0 -16px; height: 170px; object-fit: cover; }
+  .capa { display: block; width: calc(100% + 32px); margin: -16px -16px 12px; height: 96px; object-fit: cover; border-radius: 12px 16px 0 0; }
+  .destaque { box-shadow: 0 0 0 2px #ffd166; }
+  .selo { float: right; color: #ffd166; font-size: 12px; font-weight: 700; }
+  #capa { width: 100%; height: 150px; object-fit: cover; border-radius: 16px; margin-bottom: 14px; display: block; }
+  .comentario { background: #171e30; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; overflow-wrap: anywhere; }
+  .curtir:active { transform: scale(1.35); transition: transform .1s; }
+  h3 { margin: 24px 0 10px; }
   @keyframes entra { from { opacity: 0; transform: translateY(12px); } }
 </style>
 </head>
 <body>
 <div class="app">
   <section id="tela-lista">
+    <img class="banner" src="banner.svg" alt="">
     <header><h1>Mural</h1><p id="status">Conectando…</p></header>
     <input id="busca" type="search" placeholder="Buscar no mural">
     <div id="chips" class="chips"></div>
+    <div class="chips"><button id="ordem" class="chip">Ordem: recentes</button><button id="sorteio" class="chip">Me surpreenda</button></div>
     <div id="lista"></div>
     <button id="novo" class="principal flutuante">+ Publicar</button>
   </section>
@@ -57,16 +67,26 @@
 
   <section id="tela-detalhe" class="oculto">
     <button class="voltar">← Voltar</button>
+    <img id="capa" alt="">
     <p id="categoria" class="tag"></p>
     <h1 id="titulo"></h1>
     <div class="rodape"><span id="autor"></span><button id="curtir" class="curtir"></button></div>
     <p id="corpo"></p>
+    <h3 id="total"></h3>
+    <div id="comentarios"></div>
+    <form id="comentar">
+      <input name="autor" placeholder="Seu nome" maxlength="100">
+      <input name="texto" placeholder="Escreva um comentário" maxlength="300" required>
+      <button class="principal">Comentar</button>
+    </form>
+    <h3></h3>
+    <button id="excluir" class="principal" style="background:#c2394f">Excluir publicação</button>
   </section>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-import { getDatabase, ref, push, set, onValue, increment } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+import { getDatabase, ref, push, set, remove, onValue, increment } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
 const banco = getDatabase(initializeApp({
   apiKey: "AIzaSyDg9mP9ynieU1GiveDu3ZVNspKPS_MKX3c",
@@ -76,7 +96,10 @@ const banco = getDatabase(initializeApp({
 }));
 const $ = (s) => document.querySelector(s);
 const CORES = ["#6c7bff", "#ff7a90", "#3ecf8e", "#ffb020", "#41c7e8", "#c084fc"];
-let itens = [], filtro = "Tudo", aberto = null;
+let itens = [], filtro = "Tudo", aberto = null, populares = false;
+const capa = (nome) => `capa${[...nome].reduce((n, l) => n + l.codePointAt(0), 0) % 4}.svg`;
+const comentariosDe = (c) => Object.values(c.comentarios || {}).sort((a, b) => a.em - b.em);
+const abrir = (id) => { aberto = id; detalhar(); mostrar("detalhe"); };
 
 const rotulo = (c) => c.categoria || "Geral";
 const cor = (nome) => CORES[[...nome].reduce((n, l) => n + l.codePointAt(0), 0) % CORES.length];
@@ -113,6 +136,9 @@ function desenhar() {
     (filtro === "Tudo" || rotulo(c) === filtro) &&
     `${c.titulo} ${c.corpo} ${c.autor || ""}`.toLowerCase().includes(termo));
 
+  if (populares) visiveis.sort((a, b) => (b.curtidas || 0) - (a.curtidas || 0));
+  const maior = Math.max(0, ...itens.map((c) => c.curtidas || 0));
+
   $("#lista").replaceChildren(...visiveis.map((c) => {
     const card = criar("article", "card");
     card.style.setProperty("--cor", cor(rotulo(c)));
@@ -120,8 +146,14 @@ function desenhar() {
     const like = criar("button", "curtir", `♥ ${c.curtidas || 0}`);
     like.onclick = (e) => { e.stopPropagation(); curtir(c.id); };
     rodape.append(criar("span", "", `${c.autor || "Anônimo"} · ${quando(c.atualizadoEm)}`), like);
+    const img = criar("img", "capa");
+    img.src = capa(rotulo(c));
+    img.alt = "";
+    card.append(img);
+    if (maior && c.curtidas === maior) { card.classList.add("destaque"); card.append(criar("span", "selo", "★ Em alta")); }
+    rodape.firstChild.textContent += ` · ${comentariosDe(c).length} coment.`;
     card.append(criar("span", "tag", rotulo(c)), criar("h2", "", c.titulo), criar("p", "previa", c.corpo), rodape);
-    card.onclick = () => { aberto = c.id; detalhar(); mostrar("detalhe"); };
+    card.onclick = () => abrir(c.id);
     return card;
   }));
   $("#status").textContent = itens.length ? `${visiveis.length} de ${itens.length} publicações · ao vivo` : "Nada publicado ainda.";
@@ -129,13 +161,17 @@ function desenhar() {
 
 function detalhar() {
   const c = itens.find((i) => i.id === aberto);
-  if (!c) return;
+  if (!c) { if (!$("#tela-detalhe").classList.contains("oculto")) mostrar("lista"); return; }
   $("#categoria").textContent = rotulo(c);
   $("#categoria").style.setProperty("--cor", cor(rotulo(c)));
   $("#titulo").textContent = c.titulo;
   $("#autor").textContent = `${c.autor || "Anônimo"} · ${quando(c.atualizadoEm)}`;
   $("#corpo").textContent = c.corpo;
   $("#curtir").textContent = `♥ ${c.curtidas || 0}`;
+  $("#capa").src = capa(rotulo(c));
+  const lista = comentariosDe(c);
+  $("#total").textContent = `Comentários (${lista.length})`;
+  $("#comentarios").replaceChildren(...lista.map((m) => criar("p", "comentario", `${m.autor || "Anônimo"}: ${m.texto}`)));
 }
 
 onValue(ref(banco, "conteudos"), (snap) => {
@@ -147,8 +183,29 @@ onValue(ref(banco, "conteudos"), (snap) => {
 }, (erro) => { $("#status").textContent = erro.message; });
 
 $("#busca").oninput = desenhar;
+$("#ordem").onclick = () => {
+  populares = !populares;
+  $("#ordem").textContent = populares ? "Ordem: mais curtidas" : "Ordem: recentes";
+  itens.sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  desenhar();
+};
+$("#sorteio").onclick = () => { if (itens.length) abrir(itens[Math.floor(Math.random() * itens.length)].id); };
+$("#comentar").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target, texto = form.texto.value.trim();
+  if (!texto) return;
+  try {
+    await set(push(ref(banco, `conteudos/${aberto}/comentarios`)), { autor: form.autor.value.trim(), texto, em: Date.now() });
+    form.texto.value = "";
+  } catch (erro) { alert(erro.message); }
+};
 $("#novo").onclick = () => mostrar("cadastro");
 $("#curtir").onclick = () => curtir(aberto);
+$("#excluir").onclick = async () => {
+  if (!confirm("Excluir esta publicação? Não dá para desfazer.")) return;
+  try { await remove(ref(banco, `conteudos/${aberto}`)); mostrar("lista"); }
+  catch (erro) { alert(erro.message); }
+};
 for (const b of document.querySelectorAll(".voltar")) b.onclick = () => mostrar("lista");
 
 $("#form").onsubmit = async (e) => {

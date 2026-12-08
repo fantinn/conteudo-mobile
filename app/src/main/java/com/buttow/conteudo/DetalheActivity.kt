@@ -3,6 +3,7 @@ package com.buttow.conteudo
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
@@ -35,6 +36,18 @@ class DetalheActivity : AppCompatActivity() {
         val referencia = banco.getReference("conteudos").child(conteudoId)
         botaoCurtir.setOnClickListener {
             referencia.child("curtidas").setValue(ServerValue.increment(1))
+        }
+
+        val botaoExcluir: Button = findViewById(R.id.botaoExcluir)
+        botaoExcluir.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setMessage("Excluir esta publicação? Não dá para desfazer.")
+                .setPositiveButton("Excluir") { _, _ ->
+                    referencia.removeValue()
+                    finish()
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
         }
 
         referencia.addValueEventListener(object : ValueEventListener {
