@@ -11,7 +11,11 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
-      - run: gradle assembleDebug --no-daemon
+      - run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee build.log || {
+            msg=$(grep -E -A6 '^e: |What went wrong|error:' build.log | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error::$msg"; exit 1; }
       - run: |
           cp app/build/outputs/apk/debug/app-debug.apk conteudo-mobile.apk
           gh release delete apk --yes --cleanup-tag || true
