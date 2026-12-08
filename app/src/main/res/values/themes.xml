@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.ConteudoMobile" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">@color/tinta</item>
+        <item name="colorSecondary">@color/destaque</item>
+        <item name="android:statusBarColor">@color/tinta</item>
+        <item name="android:windowBackground">@color/fundo</item>
+    </style>
+</resources>

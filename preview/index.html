@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mural · Conteúdo Mobile</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #0f1420; color: #eef1f7; font-family: "Segoe UI", system-ui, sans-serif; }
+  .app { max-width: 480px; margin: auto; padding: 0 16px 96px; min-height: 100vh; }
+  header { padding: 22px 0 12px; }
+  header h1 { font-size: 28px; }
+  #status { color: #8d98b3; font-size: 13px; margin-top: 2px; }
+  input, textarea { width: 100%; padding: 13px 14px; margin-bottom: 10px; border-radius: 12px; border: 1px solid #2a3350; background: #171e30; color: inherit; font: inherit; }
+  textarea { min-height: 130px; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+  .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 12px; }
+  .chip { white-space: nowrap; padding: 7px 14px; border-radius: 99px; background: #1d2539; font-size: 13px; }
+  .chip.ativo { background: #6c7bff; }
+  .card { background: #171e30; border-radius: 16px; padding: 16px; margin-bottom: 12px; border-left: 4px solid var(--cor); cursor: pointer; animation: entra .35s ease both; }
+  .card:active { transform: scale(.98); }
+  .tag { color: var(--cor); font-size: 12px; font-weight: 700; text-transform: uppercase; }
+  .card h2 { font-size: 18px; margin: 6px 0; }
+  .previa { color: #b7c0d6; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .rodape { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: #8d98b3; font-size: 12px; }
+  .curtir { padding: 6px 12px; border-radius: 99px; background: #232c44; }
+  .principal { width: 100%; padding: 15px; border-radius: 14px; background: #6c7bff; font-weight: 700; }
+  .flutuante { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: min(448px, calc(100% - 32px)); box-shadow: 0 10px 30px #0009; }
+  .voltar { padding: 18px 0; color: #9aa6ff; }
+  #corpo { white-space: pre-wrap; line-height: 1.6; margin: 18px 0; overflow-wrap: anywhere; }
+  #aviso { color: #ffb4b4; font-size: 13px; margin-bottom: 8px; min-height: 18px; }
+  .oculto { display: none; }
+  @keyframes entra { from { opacity: 0; transform: translateY(12px); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <section id="tela-lista">
+    <header><h1>Mural</h1><p id="status">Conectando…</p></header>
+    <input id="busca" type="search" placeholder="Buscar no mural">
+    <div id="chips" class="chips"></div>
+    <div id="lista"></div>
+    <button id="novo" class="principal flutuante">+ Publicar</button>
+  </section>
+
+  <section id="tela-cadastro" class="oculto">
+    <button class="voltar">← Voltar</button>
+    <form id="form">
+      <input name="titulo" placeholder="Título" maxlength="200">
+      <input name="categoria" placeholder="Categoria (ex.: Aviso, Evento)" maxlength="100">
+      <input name="autor" placeholder="Seu nome" maxlength="100">
+      <textarea name="corpo" placeholder="Escreva o conteúdo" maxlength="5000"></textarea>
+      <p id="aviso"></p>
+      <button class="principal">Publicar</button>
+    </form>
+  </section>
+
+  <section id="tela-detalhe" class="oculto">
+    <button class="voltar">← Voltar</button>
+    <p id="categoria" class="tag"></p>
+    <h1 id="titulo"></h1>
+    <div class="rodape"><span id="autor"></span><button id="curtir" class="curtir"></button></div>
+    <p id="corpo"></p>
+  </section>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getDatabase, ref, push, set, onValue, increment } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+const banco = getDatabase(initializeApp({
+  apiKey: "AIzaSyDg9mP9ynieU1GiveDu3ZVNspKPS_MKX3c",
+  projectId: "buttow-conteudo-18516",
+  appId: "1:67709698146:web:7bd47a2c47e068418b513b",
+  databaseURL: "https://buttow-conteudo-18516-default-rtdb.firebaseio.com"
+}));
+const $ = (s) => document.querySelector(s);
+const CORES = ["#6c7bff", "#ff7a90", "#3ecf8e", "#ffb020", "#41c7e8", "#c084fc"];
+let itens = [], filtro = "Tudo", aberto = null;
+
+const rotulo = (c) => c.categoria || "Geral";
+const cor = (nome) => CORES[[...nome].reduce((n, l) => n + l.codePointAt(0), 0) % CORES.length];
+function quando(ms) {
+  const min = Math.floor((Date.now() - ms) / 60000);
+  if (min < 1) return "agora";
+  if (min < 60) return `há ${min} min`;
+  if (min < 1440) return `há ${Math.floor(min / 60)} h`;
+  return new Date(ms).toLocaleDateString("pt-BR");
+}
+function criar(tag, classe, texto) {
+  const el = document.createElement(tag);
+  el.className = classe;
+  if (texto !== undefined) el.textContent = texto;
+  return el;
+}
+function mostrar(tela) {
+  for (const s of document.querySelectorAll("section")) s.classList.toggle("oculto", s.id !== "tela-" + tela);
+  scrollTo(0, 0);
+}
+const curtir = (id) => set(ref(banco, `conteudos/${id}/curtidas`), increment(1));
+
+function desenhar() {
+  const categorias = ["Tudo", ...new Set(itens.map(rotulo))];
+  if (!categorias.includes(filtro)) filtro = "Tudo";
+  $("#chips").replaceChildren(...categorias.map((nome) => {
+    const b = criar("button", "chip" + (nome === filtro ? " ativo" : ""), nome);
+    b.onclick = () => { filtro = nome; desenhar(); };
+    return b;
+  }));
+
+  const termo = $("#busca").value.trim().toLowerCase();
+  const visiveis = itens.filter((c) =>
+    (filtro === "Tudo" || rotulo(c) === filtro) &&
+    `${c.titulo} ${c.corpo} ${c.autor || ""}`.toLowerCase().includes(termo));
+
+  $("#lista").replaceChildren(...visiveis.map((c) => {
+    const card = criar("article", "card");
+    card.style.setProperty("--cor", cor(rotulo(c)));
+    const rodape = criar("div", "rodape");
+    const like = criar("button", "curtir", `♥ ${c.curtidas || 0}`);
+    like.onclick = (e) => { e.stopPropagation(); curtir(c.id); };
+    rodape.append(criar("span", "", `${c.autor || "Anônimo"} · ${quando(c.atualizadoEm)}`), like);
+    card.append(criar("span", "tag", rotulo(c)), criar("h2", "", c.titulo), criar("p", "previa", c.corpo), rodape);
+    card.onclick = () => { aberto = c.id; detalhar(); mostrar("detalhe"); };
+    return card;
+  }));
+  $("#status").textContent = itens.length ? `${visiveis.length} de ${itens.length} publicações · ao vivo` : "Nada publicado ainda.";
+}
+
+function detalhar() {
+  const c = itens.find((i) => i.id === aberto);
+  if (!c) return;
+  $("#categoria").textContent = rotulo(c);
+  $("#categoria").style.setProperty("--cor", cor(rotulo(c)));
+  $("#titulo").textContent = c.titulo;
+  $("#autor").textContent = `${c.autor || "Anônimo"} · ${quando(c.atualizadoEm)}`;
+  $("#corpo").textContent = c.corpo;
+  $("#curtir").textContent = `♥ ${c.curtidas || 0}`;
+}
+
+onValue(ref(banco, "conteudos"), (snap) => {
+  itens = Object.entries(snap.val() || {})
+    .map(([id, v]) => ({ ...v, id, titulo: v.titulo || "", corpo: v.corpo || "" }))
+    .sort((a, b) => b.atualizadoEm - a.atualizadoEm);
+  desenhar();
+  detalhar();
+}, (erro) => { $("#status").textContent = erro.message; });
+
+$("#busca").oninput = desenhar;
+$("#novo").onclick = () => mostrar("cadastro");
+$("#curtir").onclick = () => curtir(aberto);
+for (const b of document.querySelectorAll(".voltar")) b.onclick = () => mostrar("lista");
+
+$("#form").onsubmit = async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  const dados = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+  if (!dados.titulo || !dados.corpo) { $("#aviso").textContent = "Informe título e texto."; return; }
+  try {
+    await set(push(ref(banco, "conteudos")), { ...dados, atualizadoEm: Date.now() });
+    form.reset();
+    $("#aviso").textContent = "";
+    mostrar("lista");
+  } catch (erro) { $("#aviso").textContent = erro.message; }
+};
+</script>
+</body>
+</html>

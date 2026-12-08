@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="fundo">#F4F1EA</color>
+    <color name="tinta">#142033</color>
+    <color name="destaque">#8C6A3D</color>
+    <color name="branco">#FFFFFF</color>
+</resources>

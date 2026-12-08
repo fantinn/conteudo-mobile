@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Conteúdo Mobile</string>
+    <string name="titulo_lista">Conteúdos publicados</string>
+    <string name="novo_conteudo">Novo conteúdo</string>
+    <string name="salvar">Publicar no Firebase</string>
+    <string name="hint_titulo">Título</string>
+    <string name="hint_categoria">Categoria</string>
+    <string name="hint_autor">Autor</string>
+    <string name="hint_corpo">Texto do conteúdo</string>
+    <string name="vazio">Nenhum conteúdo no nó conteudos.</string>
+    <string name="no_principal">conteudos</string>
+</resources>

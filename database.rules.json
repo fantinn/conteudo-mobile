@@ -1,0 +1,21 @@
+{
+  "rules": {
+    "conteudos": {
+      ".read": true,
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['titulo', 'corpo', 'atualizadoEm'])",
+        "titulo": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+        "categoria": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "autor": { ".validate": "newData.isString() && newData.val().length <= 100" },
+        "corpo": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 5000" },
+        "atualizadoEm": { ".validate": "newData.isNumber()" },
+        "curtidas": {
+          ".write": "data.parent().child('titulo').exists()",
+          ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() + 1 : 1)"
+        },
+        "$outro": { ".validate": false }
+      }
+    }
+  }
+}

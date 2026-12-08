@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "67709698146",
+    "firebase_url": "https://buttow-conteudo-18516-default-rtdb.firebaseio.com",
+    "project_id": "buttow-conteudo-18516",
+    "storage_bucket": "buttow-conteudo-18516.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:67709698146:android:4c26b02ece7dc4c58b513b",
+        "android_client_info": {
+          "package_name": "com.buttow.conteudo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB8UXcl0Q5XikfT65v09QRzjHoVBGqx3Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
